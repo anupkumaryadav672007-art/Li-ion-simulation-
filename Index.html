@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Virtual Lab: Li-ion Charging and Discharging (Experiment 3)</title>
+<style>
+:root{--bg:#e8edf0;--panel:#fff;--ink:#14212b;--mut:#5a6b78;--line:#c5d0d8;--teal:#0f766e;--org:#c2410c;--wire:#44525d;--btn:#0f766e;--btnt:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181e;--panel:#18232b;--ink:#e6edf1;--mut:#93a5b2;--line:#2c3b46;--teal:#2dd4bf;--org:#fb923c;--wire:#9fb0bb;--btn:#2dd4bf;--btnt:#08211e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10181e;--panel:#18232b;--ink:#e6edf1;--mut:#93a5b2;--line:#2c3b46;--teal:#2dd4bf;--org:#fb923c;--wire:#9fb0bb;--btn:#2dd4bf;--btnt:#08211e;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:4px 0 2px}h2{font-size:1rem;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+svg{width:100%;height:auto;display:block}
+.w{stroke:var(--wire);stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.flow{stroke:var(--teal);stroke-width:4.5;fill:none;stroke-dasharray:6 9;animation:flow .6s linear infinite;animation-play-state:paused;stroke-linecap:round;opacity:0}
+.run .flow{animation-play-state:running;opacity:1}
+@keyframes flow{to{stroke-dashoffset:-15}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.t{fill:var(--ink);font-size:12px}.tm{fill:var(--mut);font-size:11px}
+.box{fill:var(--panel);stroke:var(--wire);stroke-width:2}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+button.p{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
+button.sel{outline:2px solid var(--teal);font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+label{color:var(--mut);font-size:13px}
+input[type=range]{width:100%}
+.ro{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.ro div{border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.ro b{display:block;font:600 1.05rem ui-monospace,Consolas,monospace}
+.ro span{font-size:12px;color:var(--mut)}
+canvas{width:100%;height:240px;display:block}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:var(--bg)}
+.sc{overflow-x:auto}
+#msg{min-height:1.4em;color:var(--org);font-size:13px}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<h1>Experiment 3: Charging and Discharging of a Li-ion Battery</h1>
+<p class="sub">Cell: 3.7 V, 7.4 Wh (about 2000 mAh). Readings are taken every 20 min, from 0 to 120 min.</p>
+<div class="row"><button id="mc" class="sel">Charging</button><button id="md">Discharging</button></div>
+
+<div class="grid">
+<section class="card" id="ckt"><h2 id="ct">Circuit diagram: charging</h2>
+<svg viewBox="0 0 460 230" role="img" aria-label="Circuit diagram with cell, voltmeter across the cell, ammeter in series, and a regulated power supply or a lamp load">
+<!-- static wires -->
+<path class="w" d="M60 50V95M60 134V180H212M248 180H350M60 50H160M160 97V50M160 133V180M160 50H350"/>
+<!-- cell -->
+<line class="w" x1="40" y1="95" x2="80" y2="95" style="stroke-width:4"/><line class="w" x1="48" y1="108" x2="72" y2="108" style="stroke-width:8"/>
+<line class="w" x1="40" y1="121" x2="80" y2="121" style="stroke-width:4"/><line class="w" x1="48" y1="134" x2="72" y2="134" style="stroke-width:8"/>
+<path class="w" d="M60 134V134"/>
+<text class="t" x="86" y="100">+</text><text class="t" x="86" y="140">−</text><text class="t" x="12" y="118">Cell</text><text class="tm" x="8" y="132">3.7 V</text>
+<!-- voltmeter -->
+<circle class="box" cx="160" cy="115" r="18"/><text class="t" x="160" y="112" text-anchor="middle" font-weight="700">V</text><text class="tm" id="av" x="160" y="125" text-anchor="middle">0.00</text>
+<!-- ammeter -->
+<circle class="box" cx="230" cy="180" r="18"/><text class="t" x="230" y="177" text-anchor="middle" font-weight="700">A</text><text class="tm" id="ai" x="230" y="190" text-anchor="middle">0</text>
+<text class="tm" x="230" y="212" text-anchor="middle">ammeter in series (mA)</text>
+<!-- supply group -->
+<g id="gS"><path class="w" d="M350 50V70M350 180V160"/><rect class="box" x="300" y="70" width="110" height="90" rx="4"/>
+<text class="t" x="355" y="94" text-anchor="middle">Regulated</text><text class="t" x="355" y="109" text-anchor="middle">power supply</text><text class="tm" x="355" y="126" text-anchor="middle">0–30 V DC</text><text class="tm" id="sv" x="355" y="142" text-anchor="middle">set 4.20 V</text>
+<text class="t" x="332" y="66">+</text><text class="t" x="332" y="176">−</text><text class="tm" x="420" y="115">220 V AC in</text></g>
+<!-- lamp group -->
+<g id="gL"><path class="w" d="M350 50V80M350 120V180"/><circle class="box" cx="350" cy="100" r="20"/><path class="w" d="M336 86L364 114M364 86L336 114"/>
+<text class="t" x="380" y="96">Lamp</text><text class="tm" id="lr" x="380" y="112">load 7.5 Ω</text></g>
+<!-- current path -->
+<path class="flow" id="fp" d=""/>
+</svg>
+<p style="font-size:12px;color:var(--mut);margin:4px 0 0">Voltmeter is connected across the cell. Ammeter is connected in series with the cell.</p>
+</section>
+
+<section class="card"><h2>Controls</h2>
+<div id="cc"><label for="lim">Supply current limit: <b id="limv">700 mA</b> (<span id="cr">0.35 C</span>). Supply voltage is set to 4.20 V.</label>
+<input type="range" id="lim" min="200" max="1000" step="50" value="700"></div>
+<div id="dc" style="display:none"><label>Lamp load (resistance):</label>
+<div class="row"><button data-r="5">5 Ω</button><button data-r="7.5" class="sel">7.5 Ω</button><button data-r="10">10 Ω</button></div></div>
+<label for="spd">Simulation speed: <b id="spv">300×</b></label>
+<input type="range" id="spd" min="10" max="1000" step="10" value="300">
+<div class="row"><button class="p" id="go">Start</button><button id="pa">Pause</button><button id="sk">Next reading</button><button id="rs">Reset cell</button></div>
+<div id="msg"></div>
+<div class="ro">
+<div><span>Voltage (V)</span><b id="rv">0.00</b></div>
+<div><span>Current (mA)</span><b id="ri">0</b></div>
+<div><span>Time (min)</span><b id="rt">0</b></div>
+<div><span>Capacity so far (mAh)</span><b id="rq">0</b></div>
+<div><span>State of charge</span><b id="rsc">0%</b></div>
+<div><span>Phase</span><b id="rp">idle</b></div>
+</div></section>
+</div>
+
+<section class="card" style="margin-top:12px"><h2 id="tt">Observation table: charging</h2>
+<div class="sc"><table><thead><tr><th>S. No</th><th>Time (min)</th><th>Voltage (V)</th><th>Current (mA)</th><th>Capacity (mAh)</th></tr></thead><tbody id="tb"></tbody></table></div></section>
+
+<div class="grid">
+<section class="card"><h2>Voltage vs time</h2><canvas id="c1"></canvas></section>
+<section class="card"><h2>Current vs time</h2><canvas id="c2"></canvas></section>
+</div>
+
+<section class="card" style="margin-top:12px"><details open><summary>Procedure and formulas</summary>
+<p><b>Charging:</b> connect the regulated power supply (+ to cell +, − through the ammeter to cell −), voltmeter across the cell. The cell starts near 3.4 V. The supply holds constant current until the cell reaches 4.2 V (CC), then holds 4.2 V while current falls (CV). Charging ends near 0.05 C (100 mA).</p>
+<p><b>Discharging:</b> after charging, switch to Discharging. The cell starts from the same charge level where charging stopped (if charging was not run, a fully charged cell is used). Connect the lamp with the ammeter in series. Voltage falls slowly, then drops quickly near the 3.0 V cut-off.</p>
+<p><b>Formulas:</b> capacity Q = I × t (mAh) is exact only when current is constant (charging at constant current). In discharging the current falls, so Q = sum of (average current of the interval × interval time). The Capacity column uses this. C-rate = I ÷ 2000 mA; energy = 3.7 V × 2 Ah = 7.4 Wh.</p></details></section>
+</main>
+<script>
+const QN=2000,RI=0.1,VMAX=4.2,VMIN=3.0;
+const PT=[[0,3.0],[.03,3.4],[.06,3.52],[.1,3.6],[.2,3.67],[.5,3.78],[.8,3.97],[.95,4.1],[1,4.2]];
+function ocv(s){s=Math.min(1,Math.max(0,s));for(let i=1;i<PT.length;i++){if(s<=PT[i][0]){const a=PT[i-1],b=PT[i];return a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0])}}return 4.2}
+const $=id=>document.getElementById(id);
+let RL=7.5;
+function mk(mode){return{mode:mode,soc:mode==='charge'?0.03:1,t:0,q:0,V:0,I:0,cv:false,phase:'idle',run:false,done:false,rows:[null,null,null,null,null,null,null],next:0,tr:[]}}
+const M={charge:mk('charge'),discharge:mk('discharge')};
+let cur='charge';
+function calc(m){
+ const o=ocv(m.soc);
+ if(m.mode==='charge'){
+  const L=+$('lim').value;let I=L,V=o+I/1000*RI;
+  if(V>=VMAX||m.cv){m.cv=true;V=VMAX;I=Math.min(L,Math.max(0,(VMAX-o)/RI*1000))}
+  m.I=I;m.V=V;m.phase=m.cv?'CV':'CC';
+ }else{
+  const I=o/(RL+RI)*1000;m.I=I;m.V=I/1000*RL;m.phase='CC';
+ }
+}
+function end(m,msg){m.run=false;m.done=true;m.phase='done';calc(m);m.tr.push([m.t,m.V,m.I]);$('msg').textContent=msg;return true}
+function step(m,dt){
+ calc(m);
+ if(m.mode==='charge'&&m.cv&&m.I<=0.05*QN)return end(m,'Charging complete: current fell to 0.05 C (100 mA).');
+ if(m.mode==='discharge'&&(m.V<=VMIN||m.soc<=0))return end(m,'Discharging stopped: cell reached the 3.0 V cut-off.');
+ const dq=m.I*dt/3600;
+ m.q+=dq;m.soc=Math.min(1,Math.max(0,m.soc+(m.mode==='charge'?0.99*dq:-dq)/QN));m.t+=dt;
+ const lt=m.tr.length?m.tr[m.tr.length-1][0]:-99;
+ if(m.t-lt>=30){calc(m);m.tr.push([m.t,m.V,m.I])}
+ while(m.next<7&&m.t>=m.next*1200){calc(m);m.rows[m.next]=[m.V,m.I,m.q];m.next++}
+ if(m.t>=7200)return end(m,'All 7 readings taken (0 to 120 min).');
+ return false;
+}
+function begin(m){
+ if(m.next===0&&m.t===0){calc(m);m.rows[0]=[m.V,m.I,m.q];m.next=1;m.tr.push([0,m.V,m.I])}
+}
+$('go').onclick=()=>{const m=M[cur];if(m.done){$('msg').textContent='Run finished. Press Reset cell to repeat.';return}$('msg').textContent='';begin(m);m.run=true;ui()};
+$('pa').onclick=()=>{M[cur].run=false;ui()};
+$('sk').onclick=()=>{const m=M[cur];if(m.done){$('msg').textContent='Run finished. Press Reset cell to repeat.';return}$('msg').textContent='';begin(m);const n=m.next;let g=0;while(!m.done&&m.next===n&&g++<50000)step(m,5);ui()};
+$('rs').onclick=()=>{M[cur]=mk(cur);syncDis();$('msg').textContent='';ui()};
+function syncDis(){const d=M.discharge;if(d.t===0&&d.next===0)d.soc=M.charge.t>0?M.charge.soc:1}
+function setMode(x){M.charge.run=false;M.discharge.run=false;cur=x;syncDis();$('msg').textContent=(x==='discharge'&&M.discharge.t===0&&M.charge.t>0)?'Discharge starts from the level reached in charging ('+Math.round(M.discharge.soc*100)+'% charge).':'';
+ $('mc').classList.toggle('sel',x==='charge');$('md').classList.toggle('sel',x==='discharge');
+ $('cc').style.display=x==='charge'?'block':'none';$('dc').style.display=x==='charge'?'none':'block';
+ $('gS').style.display=x==='charge'?'':'none';$('gL').style.display=x==='charge'?'none':'';
+ const n=x==='charge'?'charging':'discharging';$('ct').textContent='Circuit diagram: '+n;$('tt').textContent='Observation table: '+n;
+ $('fp').setAttribute('d',x==='charge'?'M350 70V50H60V95M60 134V180H212M248 180H350V160':'M60 95V50H350V80M350 120V180H248M212 180H60V134');
+ ui()}
+$('mc').onclick=()=>setMode('charge');$('md').onclick=()=>setMode('discharge');
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{RL=+b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('sel',x===b));$('lr').textContent='load '+RL+' Ω';ui()});
+$('lim').oninput=e=>{$('limv').textContent=e.target.value+' mA';$('cr').textContent=(e.target.value/QN).toFixed(2)+' C';ui()};
+$('spd').oninput=e=>$('spv').textContent=e.target.value+'×';
+function ui(){
+ const m=M[cur];
+ if(m.phase==='idle'){m.V=ocv(m.soc);m.I=0}
+ $('rv').textContent=m.V.toFixed(2);$('ri').textContent=Math.round(m.I);$('rt').textContent=Math.round(m.t/60);
+ $('rq').textContent=m.q.toFixed(0);$('rsc').textContent=Math.round(m.soc*100)+'%';$('rp').textContent=m.phase;
+ $('av').textContent=m.V.toFixed(2);$('ai').textContent=Math.round(m.I);
+ $('ckt').classList.toggle('run',m.run);
+ let h='';for(let i=0;i<7;i++){const r=m.rows[i];h+='<tr><td>'+(i+1)+'</td><td>'+(i*20)+'</td><td>'+(r?r[0].toFixed(2):'–')+'</td><td>'+(r?Math.round(r[1]):'–')+'</td><td>'+(r?Math.round(r[2]):'–')+'</td></tr>'}
+ $('tb').innerHTML=h;
+ plot($('c1'),m,1,3.0,4.4,'V');plot($('c2'),m,2,0,1000,'mA');
+}
+function plot(cv,m,k,y0,y1,unit){
+ const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+ cv.width=w*dpr;cv.height=h*dpr;const cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);
+ const cs=getComputedStyle(document.documentElement),mut=cs.getPropertyValue('--mut').trim(),ln=cs.getPropertyValue('--line').trim(),col=cs.getPropertyValue(k===1?'--teal':'--org').trim();
+ const L=48,R=10,T=10,B=34,W=w-L-R,H=h-T-B;
+ const X=t=>L+W*t/120,Y=v=>T+H*(1-(v-y0)/(y1-y0));
+ cx.font='11px sans-serif';cx.lineWidth=1;cx.strokeStyle=ln;cx.fillStyle=mut;
+ for(let j=0;j<=4;j++){const v=y0+(y1-y0)*j/4;cx.beginPath();cx.moveTo(L,Y(v));cx.lineTo(L+W,Y(v));cx.stroke();cx.textAlign='right';cx.fillText(unit==='V'?v.toFixed(1):Math.round(v),L-5,Y(v)+4)}
+ for(let j=0;j<=6;j++){cx.textAlign='center';cx.fillText(j*20,X(j*20),h-18)}
+ cx.fillText('time (min)',L+W/2,h-4);
+ cx.save();cx.translate(11,T+H/2);cx.rotate(-Math.PI/2);cx.textAlign='center';cx.fillText(unit==='V'?'voltage (V)':'current (mA)',0,0);cx.restore();
+ if(m.tr.length){cx.beginPath();cx.strokeStyle=col;cx.lineWidth=2;m.tr.forEach((p,i)=>{const x=X(p[0]/60),y=Y(Math.min(y1,Math.max(y0,p[k])));i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}
+ cx.fillStyle=col;m.rows.forEach((r,i)=>{if(r){cx.beginPath();cx.arc(X(i*20),Y(Math.min(y1,Math.max(y0,r[k-1]))),4,0,7);cx.fill()}});
+}
+let last=performance.now();
+function loop(ts){const m=M[cur];
+ if(m.run){let sim=Math.min(.1,(ts-last)/1000)*(+$('spd').value);
+  while(sim>0&&m.run){const d=Math.min(5,sim);step(m,d);sim-=d}ui()}
+ last=ts;requestAnimationFrame(loop)}
+addEventListener('resize',ui);
+setMode('charge');requestAnimationFrame(loop);
+</script></body></html>
