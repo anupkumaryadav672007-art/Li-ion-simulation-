@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Virtual Lab – Supercapacitor</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--tx:#1b1f24;--mu:#5d6773;--bd:#d9dee5;--ac:#1a73e8;--wr:#c62828;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--card:#1e2328;--tx:#e8ebef;--mu:#9aa5b1;--bd:#333b44;--ac:#6ea8fe;--wr:#ff8a80;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 2px}h2{font-size:1.05rem;margin:0 0 8px}
+.sub{color:var(--mu);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mu);gap:3px}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);width:130px}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--ac)}button:disabled{opacity:.5;cursor:not-allowed}
+canvas{width:100%;height:300px;display:block}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border:1px solid var(--bd);padding:5px 8px;text-align:center;white-space:nowrap}th{background:var(--bg)}
+.meters{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.m{flex:1;min-width:110px;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;text-align:center}
+.m b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}.m span{font-size:.75rem;color:var(--mu)}
+#warn{color:var(--wr);font-weight:600;min-height:1.4em}
+ul{margin:0;padding-left:20px}
+.flow{stroke-dasharray:7 9;stroke-width:3.5;animation:dash .5s linear infinite}@keyframes dash{to{stroke-dashoffset:-16}}
+ol li{margin-bottom:6px}</style></head><body><main>
+<h1>Experiment 4: Supercapacitor – Capacitance &amp; Energy Density</h1>
+<p class="sub">Virtual lab based on the AKTU manual (AAS152D/AAS252D). Follow the procedure: set up, charge, discharge, repeat at 2–3 currents, then calculate.</p>
+ 
+<div class="card"><h2>1–2. Setup (rated values &amp; circuit)</h2>
+<div class="row">
+<label>Rated C (F)<input id="rc" type="number" value="1" min="0.1" step="0.1"></label>
+<label>Rated V (V)<input id="rv" type="number" value="5.5" min="1" step="0.5"></label>
+<label>Mass (g)<input id="ms" type="number" value="6" min="0.5" step="0.5"></label>
+<label>Supply limit (V)<input id="sv" type="number" value="5.5" min="1" step="0.1"></label>
+<label>Current I (mA)<select id="ci"><option>100</option><option selected>200</option><option>400</option><option>600</option></select></label>
+<label>Load R (Ω)<input id="lr" type="number" value="27.5" min="1" step="0.5"></label>
+</div>
+<p style="font-size:.85rem;color:var(--mu);margin:8px 0 0">Circuit: DC supply → ammeter (A) → supercapacitor, voltmeter (V) across it, load R for discharge. Discharge here is at constant current (the manual allows this).</p>
+<div id="warn"></div>
+<div class="row"><button id="run">Run charge–discharge cycle</button><button class="sec" id="clr">Clear all</button></div>
+<div class="meters"><div class="m"><b id="mA">0</b><span>Current (mA)</span></div><div class="m"><b id="mV">0.00</b><span>Voltage (V)</span></div><div class="m"><b id="mT">0</b><span>Time (s)</span></div><div class="m"><b id="mP">Idle</b><span>Phase</span></div></div>
+</div>
+ 
+<div class="card"><h2>4. Experimental diagram – Supercapacitor charge-discharge circuit</h2>
+<div class="tw"><svg viewBox="0 0 640 310" style="width:100%;min-width:560px;max-width:720px;display:block;margin:0 auto" fill="none" stroke="currentColor" stroke-width="2" font-family="system-ui,sans-serif">
+<g style="color:var(--tx)">
+<path d="M70 120V50H132M168 50H340M400 110H500V170M500 185V270H70V200M340 170V185l-10 6 20 10-20 10 20 10-10 6V270M580 110V142M580 178V270M500 110H580"/>
+<rect x="30" y="120" width="80" height="80" rx="6"/>
+<circle cx="150" cy="50" r="18"/><circle cx="580" cy="160" r="18"/>
+<path d="M480 170H520M480 185H520" stroke-width="3"/>
+<rect x="526" y="150" width="12" height="80" rx="2" stroke-width="1.5"/>
+<rect id="capfill" x="527" y="230" width="10" height="0" fill="#188038" stroke="none"/>
+<circle cx="340" cy="50" r="4" fill="currentColor"/><circle cx="340" cy="170" r="4" fill="currentColor"/><circle cx="400" cy="110" r="4" fill="currentColor"/>
+<circle cx="500" cy="110" r="3.5" fill="currentColor"/><circle cx="340" cy="270" r="3.5" fill="currentColor"/><circle cx="500" cy="270" r="3.5" fill="currentColor"/>
+<path id="bChg" d="M400 110L344 54" stroke-width="3.5" style="display:none"/>
+<path id="bDis" d="M400 110L344 166" stroke-width="3.5" style="display:none"/>
+<path id="bOpen" d="M400 110L364 142" stroke-width="3.5"/>
+<path id="fChg" class="flow" d="M70 120V50H340L400 110H500V170M500 185V270H70V200" stroke="#e8710a" style="display:none"/>
+<path id="fDis" class="flow" d="M500 170V110H400L340 170V270H500V185" stroke="#188038" style="display:none"/>
+<g fill="currentColor" stroke="none" font-size="14" text-anchor="middle">
+<text x="70" y="155">DC Power</text><text x="70" y="175">Supply</text>
+<text x="88" y="114">+</text><text x="88" y="218">−</text>
+<text x="150" y="56" font-weight="700">A</text><text x="150" y="22">Ammeter</text><text id="svA" x="150" y="92" fill="#e8710a" font-weight="700">0 mA</text>
+<text x="580" y="166" font-weight="700">V</text><text x="580" y="130">Voltmeter</text><text id="svV" x="580" y="204" fill="#1a73e8" font-weight="700">0.00 V</text>
+<text x="408" y="136" font-weight="700">S</text>
+<text x="334" y="40" text-anchor="end">1: Charge</text><text x="326" y="164" text-anchor="end">2: Discharge</text>
+<text x="368" y="224">Load R</text>
+<text x="490" y="214" text-anchor="end">Super-</text><text x="490" y="231" text-anchor="end">capacitor</text><text x="484" y="167" text-anchor="end">+</text>
+<text x="532" y="248" font-size="11">charge level</text>
+<text x="320" y="302" font-size="13">Figure 4.1: Supercapacitor charge-discharge test circuit</text>
+</g></g></svg></div>
+<div class="row" style="margin-top:10px"><button id="sCh">Switch → 1 Charge</button><button id="sDi">Switch → 2 Discharge</button><button class="sec" id="sOp">Open switch (hold)</button><button class="sec" id="sRs">Reset capacitor</button></div>
+<p style="font-size:.85rem;color:var(--mu);margin:8px 0 0">Orange dashes = charging current (supply → ammeter → capacitor). Green dashes = discharge current (capacitor → load R). Use the buttons to operate the switch yourself, or press “Run charge–discharge cycle” and the switch moves automatically. Meters and charge level update live.</p>
+<p style="font-size:.85rem;color:var(--mu);margin:8px 0 0">Charge through the ammeter with the voltmeter across the supercapacitor; discharge through the load resistor R. Observe polarity (+ to +).</p></div>
+ 
+<div class="card"><h2>7. Graph – Voltage vs Time</h2><canvas id="cv" width="860" height="300"></canvas></div>
+ 
+<div class="card"><h2>7(a). Graph data table – Voltage vs Time (for plotting on graph paper)</h2>
+<div class="row"><label>Data source<select id="gsrc" style="width:190px"></select></label>
+<label>Reading every<select id="gst"><option value="0" selected>Auto (~20 rows)</option><option>1</option><option>2</option><option>5</option><option>10</option><option>20</option><option>50</option></select></label></div>
+<div class="tw" style="margin-top:10px"><table><thead><tr><th>S.No.</th><th>Time t (s)</th><th>Voltage V (V)</th><th>Phase</th></tr></thead><tbody id="gtb"></tbody></table></div>
+<p id="gtinfo" style="font-size:.85rem;color:var(--mu);margin:8px 0 0"></p></div>
+ 
+<div class="card"><h2>6. Observation table</h2>
+<p id="rated" style="margin:0 0 6px;color:var(--mu)"></p>
+<div class="tw"><table><thead><tr><th>S.No.</th><th>I (mA)</th><th>ΔV (V)</th><th>Δt (s)</th><th>C = I·Δt/ΔV (F)</th><th>E (J)</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p style="font-size:.82rem;color:var(--mu);margin:6px 0 0">ΔV is taken on the linear part of the discharge curve (80% → 40% of rated V) to skip the initial IR drop.</p></div>
+ 
+<div class="card"><h2>8–9. Calculations &amp; result</h2><div id="calc">Run at least one cycle.</div></div>
+ 
+<div class="card"><h2>9–10. Supercapacitor vs Li-ion battery</h2><div class="tw"><table>
+<tr><th></th><th>Supercapacitor</th><th>Li-ion battery</th></tr>
+<tr><td>Energy density</td><td>~1–10 Wh/kg (low)</td><td>~100–250 Wh/kg (high)</td></tr>
+<tr><td>Power density</td><td>~1,000–10,000 W/kg (high)</td><td>~100–1,000 W/kg</td></tr>
+<tr><td>Cycle life</td><td>&gt;500,000</td><td>~500–2,000</td></tr>
+<tr><td>Charge time</td><td>seconds</td><td>minutes–hours</td></tr></table></div>
+<p style="margin:8px 0 0">In IoT nodes, a supercapacitor buffers energy from harvesters (solar, vibration) and delivers burst power for radio transmission.</p></div>
+ 
+<div class="card"><h2>10. Precautions</h2><ul><li>Do not exceed the rated voltage (set the supply limit ≤ rated V).</li><li>Observe polarity.</li><li>Discharge residual charge before handling.</li><li>Keep current within safe limits.</li><li>Ensure firm connections.</li></ul></div>
+ 
+<script>
+const $=id=>document.getElementById(id);
+const cols=['#1a73e8','#e8710a','#188038','#a142f4','#d93025','#007b83'];
+let runs=[],busy=false;
+const ESR=0.08;
+function draw(cur){
+ const c=$('cv'),x=c.getContext('2d'),W=c.width,H=c.height,st=getComputedStyle(document.documentElement);
+ const tx=st.getPropertyValue('--mu').trim()||'#888',bd=st.getPropertyValue('--bd').trim()||'#ccc';
+ x.clearRect(0,0,W,H);
+ const all=cur?runs.concat([cur]):runs;
+ const vmax=Math.max(1,+$('rv').value)*1.1;
+ let tmax=10;all.forEach(r=>{tmax=Math.max(tmax,r.tTot)});
+ const L=50,B=H-34,T=10,R=W-10;
+ x.strokeStyle=bd;x.fillStyle=tx;x.font='12px sans-serif';x.lineWidth=1;
+ for(let i=0;i<=5;i++){const y=B-(B-T)*i/5;x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();x.fillText((vmax*i/5).toFixed(1),8,y+4)}
+ for(let i=0;i<=5;i++){const xx=L+(R-L)*i/5;x.fillText((tmax*i/5).toFixed(0),xx-8,B+16)}
+ x.fillText('Time (s)',(L+R)/2-20,H-4);x.save();x.translate(12,H/2+10);x.rotate(-Math.PI/2);x.fillText('V',0,0);x.restore();
+ all.forEach((r,k)=>{x.strokeStyle=cols[(r.idx)%cols.length];x.lineWidth=2;x.beginPath();
+  r.pts.forEach((p,i)=>{const px=L+(R-L)*p[0]/tmax,py=B-(B-T)*p[1]/vmax;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+  const p=r.pts[0];x.fillStyle=cols[r.idx%cols.length];x.fillText(r.I+' mA',L+(R-L)*(r.pts[Math.min(r.pts.length-1,r.nChg)][0])/tmax+4,B-(B-T)*r.pts[Math.min(r.pts.length-1,r.nChg)][1]/vmax-6)});
+}
+function sim(I,Cr,Vr,Vs){
+ const C=Cr*0.94,i=I/1000,pts=[];let t=0,warn='';
+ const Vlim=Math.min(Vr,Vs);
+ if(Vs>Vr)warn='⚠ Supply limit exceeds rated voltage – capacitor would be damaged! Charging stopped at rated V.';
+ const dt=Math.max(0.2,Vr*C/i/400);
+ let v=0;
+ while(true){v=i*ESR+i*t/C;if(v>=Vlim){pts.push([t,Vlim]);break}pts.push([t,v]);t+=dt}
+ const tc=t,nChg=pts.length;
+ const V0=Vlim;let td=0;
+ while(true){const vv=(V0-i*ESR)-i*td/C;if(vv<=0.02){pts.push([tc+td,0]);break}pts.push([tc+td,vv+(Math.random()-.5)*0.004]);td+=dt}
+ // measure on 80%->40% Vr
+ const va=0.8*Vr,vb=0.4*Vr;
+ const dT=(C*(va-vb)/i)*(1+(Math.random()-.5)*0.02);
+ return {pts,nChg,tTot:tc+td,warn,dV:+(va-vb).toFixed(2),dT:+dT.toFixed(2),tc};
+}
+$('run').onclick=async()=>{
+ if(busy)return;stopManual();
+ if(runs.length>=6){$('warn').textContent='Table full (6 rows). Clear to restart.';return}
+ const Cr=+$('rc').value,Vr=+$('rv').value,Vs=+$('sv').value,I=+$('ci').value;
+ const lr=+$('lr').value;
+ if(Cr<=0||Vr<=0||I<=0||lr<=0){$('warn').textContent='Enter valid positive values.';return}
+ const s=sim(I,Cr,Vr,Vs);
+ $('warn').textContent=s.warn;busy=true;$('run').disabled=true;
+ const cur={I,idx:runs.length,pts:[],nChg:s.nChg,tTot:s.tTot};
+ const n=s.pts.length,steps=Math.ceil(n/Math.max(1,n/220));
+ let k=0;const per=Math.max(1,Math.ceil(n/180));
+ await new Promise(res=>{
+  const f=()=>{
+   k=Math.min(n,k+per);cur.pts=s.pts.slice(0,k);
+   const p=cur.pts[k-1];const chg=k<=s.nChg;
+   $('mA').textContent=(chg?I:-I);$('mV').textContent=p[1].toFixed(2);$('mT').textContent=p[0].toFixed(0);
+   $('mP').textContent=chg?'Charging':'Discharging';
+   draw(cur);diag(chg?"chg":"dis",I,p[1],Vr);
+   k<n?requestAnimationFrame(f):res();
+  };f();
+ });
+ cur.pts=s.pts;
+ runs.push({...cur,dV:s.dV,dT:s.dT,Cr,Vr});window._gsel=String(runs.length-1);
+ $('mA').textContent=0;$('mP').textContent='Done';diag('open',0,0,Vr);
+ busy=false;$('run').disabled=false;
+ update();
+};
+$('clr').onclick=()=>{if(busy)return;resetMan();runs=[];$('warn').textContent='';['mA','mT'].forEach(i=>$(i).textContent='0');$('mV').textContent='0.00';$('mP').textContent='Idle';update()};
+function update(){
+ gtOpts();
+ const Cr=+$('rc').value,Vr=+$('rv').value,m=+$('ms').value;
+ $('rated').textContent=`Rated C = ${Cr} F | Rated V = ${Vr} V`;
+ let h='',sum=0;
+ runs.forEach((r,i)=>{const C=(r.I/1000)*r.dT/r.dV,E=0.5*C*r.Vr*r.Vr;sum+=C;r.C=C;
+  h+=`<tr><td>${i+1}</td><td>${r.I}</td><td>${r.dV.toFixed(2)}</td><td>${r.dT.toFixed(2)}</td><td>${C.toFixed(3)}</td><td>${E.toFixed(2)}</td></tr>`});
+ for(let i=runs.length;i<6;i++)h+=`<tr><td>${i+1}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`;
+ $('tb').innerHTML=h;
+ if(!runs.length){$('calc').textContent='Run at least one cycle.';draw();return}
+ const Cav=sum/runs.length,E=0.5*Cav*Vr*Vr,ed=E/m;
+ $('calc').innerHTML=`<p>Average Capacitance C = <b>${Cav.toFixed(3)} F</b><br>Energy stored E = ½CV² = ½ × ${Cav.toFixed(3)} × ${Vr}² = <b>${E.toFixed(2)} J</b><br>Energy density = E / mass = ${E.toFixed(2)} / ${m} = <b>${ed.toFixed(2)} J/g</b> (≈ ${(ed*1000/3600).toFixed(2)} Wh/kg)</p>
+ <p><b>Result:</b> The capacitance of the supercapacitor was found to be ${Cav.toFixed(3)} F and the energy density ${ed.toFixed(2)} J/g. Compared to a Li-ion battery (≈ 360–900 J/g), the supercapacitor shows higher power density but lower energy density, making it suitable for energy harvesting and burst-power applications in IoT nodes.</p>`;
+ $('calc').innerHTML+=explain(runs,Cav,E,ed,Vr,m);
+ draw();
+}
+['rc','rv','ms'].forEach(i=>$(i).onchange=()=>{if(!busy)update()});
+function diag(m,I,v,Vr){
+ $('bChg').style.display=m=='chg'?'':'none';
+ $('bDis').style.display=m=='dis'?'':'none';
+ $('bOpen').style.display=m=='open'?'':'none';
+ $('fChg').style.display=m=='chg'&&I>0?'':'none';
+ $('fDis').style.display=m=='dis'&&I>0?'':'none';
+ $('svA').textContent=I.toFixed(0)+' mA';$('svV').textContent=v.toFixed(2)+' V';
+ const h=Math.max(0,Math.min(1,v/Vr))*80;
+ $('capfill').setAttribute('y',230-h);$('capfill').setAttribute('height',h);
+}
+let man={mode:'open',vc:0,t:0,pts:[],last:0,raf:0};
+function stopManual(){cancelAnimationFrame(man.raf);man.mode='open';diag('open',0,0,+$('rv').value)}
+function resetMan(){cancelAnimationFrame(man.raf);man={mode:'open',vc:0,t:0,pts:[],last:0,raf:0};diag('open',0,0,+$('rv').value);if(!busy)draw();gtUpdate()}
+function setSw(m){
+ if(busy)return;
+ cancelAnimationFrame(man.raf);man.mode=m;if(m!='open')$('gsrc').value='m';gtUpdate();
+ if(m=='open'){diag('open',0,man.vc,+$('rv').value);$('mP').textContent='Switch open';return}
+ man.last=performance.now();man.raf=requestAnimationFrame(manStep);
+}
+function manStep(now){
+ if(man.mode=='open'||busy)return;
+ const C=+$('rc').value*0.94,Vr=+$('rv').value,Vl=Math.min(Vr,+$('sv').value),Ia=+$('ci').value,I=Ia/1000;
+ const dt=Math.min(0.1,(now-man.last)/1000)*Math.max(1,C*Vr/I/8);man.last=now;
+ let cur=I,v;
+ if(man.mode=='chg'){
+  if(man.vc+I*ESR>=Vl){cur=0;man.vc=Vl-I*ESR}else man.vc+=I*dt/C;
+  v=Math.min(Vl,man.vc+I*ESR);
+ }else{
+  v=man.vc-I*ESR;
+  if(v<=0.02){v=0;cur=0}else man.vc-=I*dt/C;
+ }
+ man.t+=dt;man.pts.push([man.t,v,man.mode]);if($('gsrc').value=='m')gtUpdate();
+ draw({I:Ia,idx:runs.length,pts:man.pts,nChg:0,tTot:Math.max(10,man.t)});
+ diag(man.mode,cur*1000,v,Vr);
+ $('mA').textContent=(man.mode=='chg'?1:-1)*Math.round(cur*1000);$('mV').textContent=v.toFixed(2);$('mT').textContent=man.t.toFixed(0);
+ $('mP').textContent=(man.mode=='chg'?'Charging':'Discharging')+' (manual)';
+ man.raf=requestAnimationFrame(manStep);
+}
+$('sCh').onclick=()=>setSw('chg');$('sDi').onclick=()=>setSw('dis');$('sOp').onclick=()=>setSw('open');$('sRs').onclick=resetMan;
+function explain(runs,Cav,E,ed,Vr,m){
+ const r=runs[0],i=r.I/1000;
+ return `<hr style="border:0;border-top:1px solid var(--bd)"><h3 style="font-size:.95rem;margin:8px 0">Calculation explained (step by step)</h3><ol>
+<li><b>Principle:</b> at constant current the capacitor voltage falls in a straight line, ΔV = I·Δt / C. So <b>C = I × Δt / ΔV</b> (farad). We use only the linear part because the sudden drop at the start of discharge is the IR drop (I × ESR), not capacitance.</li>
+<li><b>Row 1:</b> I = ${r.I} mA = ${i} A (mA ÷ 1000), ΔV = ${r.dV.toFixed(2)} V (0.8·Vr → 0.4·Vr), Δt = ${r.dT.toFixed(2)} s. C = ${i} × ${r.dT.toFixed(2)} ÷ ${r.dV.toFixed(2)} = <b>${r.C.toFixed(3)} F</b>.</li>
+<li><b>Average C</b> = (sum of C of all ${runs.length} row(s)) ÷ ${runs.length} = <b>${Cav.toFixed(3)} F</b>. Repeating at different currents averages out random error.</li>
+<li><b>Energy:</b> E = ½CV² = 0.5 × ${Cav.toFixed(3)} × (${Vr})² = <b>${E.toFixed(2)} J</b>. Energy grows with V², so doubling the voltage gives 4× the energy.</li>
+<li><b>Energy density</b> = E ÷ mass = ${E.toFixed(2)} ÷ ${m} g = <b>${ed.toFixed(2)} J/g</b> (× 1000/3600 = ${(ed*1000/3600).toFixed(2)} Wh/kg).</li>
+<li><b>Quick check:</b> charging time ≈ C·V ÷ I = ${Cav.toFixed(3)} × ${Vr} ÷ ${i} ≈ ${(Cav*Vr/i).toFixed(0)} s. Compare with the charge curve in the graph.</li>
+<li><b>Conclusion:</b> Li-ion stores about 100–250 Wh/kg, so the supercapacitor’s energy density is much lower, but it can charge/discharge at very high current (high power) for very many cycles.</li></ol>`;
+}
+function nice(x,a){return a.find(v=>v>=x)||a[a.length-1]}
+function gtOpts(){const s=$('gsrc'),old=window._gsel!==undefined?window._gsel:s.value;delete window._gsel;let h='';
+ runs.forEach((r,i)=>h+=`<option value="${i}">Run ${i+1} (${r.I} mA)</option>`);h+='<option value="m">Manual (switch buttons)</option>';s.innerHTML=h;
+ s.value=[...s.options].some(o=>o.value==old)?old:(runs.length?String(runs.length-1):'m');gtUpdate()}
+function gtUpdate(){
+ const v=$('gsrc').value,tb=$('gtb'),inf=$('gtinfo');let pts=[],tc=null,pk=0;
+ if(v=='m')pts=man.pts;else{const r=runs[+v];if(r){pts=r.pts;tc=+r.pts[r.nChg-1][0].toFixed(2);pk=r.pts[r.nChg-1][1]}}
+ if(!pts||pts.length<2){tb.innerHTML='<tr><td colspan="4">No data yet – run a cycle or use the switch buttons.</td></tr>';inf.textContent='';return}
+ const T=pts[pts.length-1][0];let st=+$('gst').value;if(!st)st=nice(T/20,[1,2,5,10,20,50,100,200,500,1000]);
+ let ts=[];for(let t=0;t<=T+1e-9;t+=st)ts.push(t);if(tc!==null)ts.push(tc);ts.push(T);
+ ts=[...new Set(ts.map(t=>+t.toFixed(2)))].sort((a,b)=>a-b);
+ const at=t=>{if(tc!==null&&t==tc)return pk;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(b[0]>a[0]&&a[0]<=t&&t<=b[0])return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return pts[pts.length-1][1]};
+ const ph=t=>{if(tc!==null)return t<tc?'Charging':(t==tc?'Fully charged (switch to discharge)':'Discharging');const p=pts.find(q=>q[0]>=t)||pts[pts.length-1];return p[2]=='chg'?'Charging':'Discharging'};
+ let h='',vm=0;ts.forEach((t,i)=>{const y=Math.max(0,at(t));vm=Math.max(vm,y);h+=`<tr><td>${i+1}</td><td>${t.toFixed(1)}</td><td>${y.toFixed(2)}</td><td>${ph(t)}</td></tr>`});
+ tb.innerHTML=h;
+ const xs=nice(T/18,[1,2,5,10,20,50,100,200,500,1000]),ys=nice(vm/20,[0.1,0.2,0.5,1,2]);
+ inf.innerHTML=`Suggested graph-paper scale: <b>X-axis (Time): 1 cm = ${xs} s</b>, <b>Y-axis (Voltage): 1 cm = ${ys} V</b>. Plot the points, join them smoothly: V rises while charging and falls (almost a straight line) while discharging.`}
+$('gsrc').onchange=gtUpdate;$('gst').onchange=gtUpdate;
+update();diag('open',0,0,1);
+</script></main></body></html>
+ 
